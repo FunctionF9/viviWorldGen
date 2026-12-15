@@ -90,7 +90,7 @@ A `.vworld` file holds the whole world, so it loads back exactly as it was, even
 ## Good to know
 
 - Building a world takes about a second at the default 12,000 cells and about 9 seconds at 48,000, the cap is 100,000. `generate_async()` and the node keep the game running meanwhile, and their signals arrive on the main thread.
-- Drawing happens on the main thread, takes about 160 ms at 12,000 cells and 540 ms at 48,000.
+- Drawing happens on the main thread, the stylized map takes about 200 ms at 12,000 cells and 750 ms at 48,000, the data layers about half that.
 - Works on Godot 4.4 and up, tested on 4.4 to 4.8 on Windows.
 
 

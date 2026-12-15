@@ -12,7 +12,7 @@ Procedural fantasy worlds for Godot intended to make geographic sense, able to g
 
 ViviWorldGen splits a map into Voronoi cells and builds the world up in stages; continents and mountains, oceans and lakes, temperature and rainfall shaped by wind and terrain, rivers, and biomes follow from all of that. Everything comes back as arrays indexed by cell, so your game can read, query and change the world directly.
 
-> First beta, 0.1.0.2. The API will change before 1.0, and a seed can give a different world after an update, so save the worlds you want to keep as `.vworld` files.
+> First beta, 0.1.0.3. The API will change before 1.0, and a seed can give a different world after an update, so save the worlds you want to keep as `.vworld` files.
 
 
 ## Features
@@ -214,7 +214,7 @@ For a full setup with a camera and a foldable menu, see the settings preview in 
 ## Known limitations
 
 - Building a world takes about 1 second at the default 12,000 cells, 9 seconds at 48,000 and 30 seconds at the 100,000 cap.
-- Drawing happens on the main thread, takes about 160 ms at 12,000 cells and 540 ms at 48,000.
+- Drawing happens on the main thread, the stylized map takes about 200 ms at 12,000 cells and 750 ms at 48,000, the data layers about half that.
 - Changing the cell count gives the same seed different coastlines and terrain, changing the map size doesn't.
 - Every lake drains somewhere for now, closed salt lakes don't form yet.
 - Only tested on Windows so far.
