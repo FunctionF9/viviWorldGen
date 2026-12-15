@@ -1,12 +1,12 @@
 extends "res://tests/support/test_case.gd"
-##Same seed and settings, same world: across runs, threads, versions and platforms
-#seed policy: what a seed generates only changes with a new major version, the first number
-#so the golden worlds can only be rewritten (-- --update-golden) once VERSION's major number is up
+##Same seed and settings, same world: across runs, threads and platforms, on one version
+#seed policy: during the beta a new version may change what a seed makes, from 1.0 only a new major version may
+#so changed worlds only get recorded again (-- --update-golden) on a version the golden file wasn't made with
 
 
 const SampleWorlds: GDScript = preload("res://tests/support/sample_worlds.gd")
 const PLUGIN_CFG: String = "res://addons/viviWorldGen/plugin.cfg"
-const POLICY_HINT: String = "changing what a seed generates needs a new major version, see Seeds and versions in the README"
+const POLICY_HINT: String = "changing what a seed generates needs a new version, from 1.0 a new major one, see Seeds and versions in the README"
 
 
 func test_matches_golden_worlds() -> void:
@@ -41,10 +41,10 @@ func test_matches_golden_worlds() -> void:
 	if changed:
 		check(false, POLICY_HINT)
 
-#a new major version may rewrite the worlds, anything else may only record the same worlds again
-func test_golden_worlds_belong_to_this_major_version() -> void:
+#every version bump records them again, so the file always says which version they belong to
+func test_golden_worlds_belong_to_this_version() -> void:
 	var golden_version: String = SampleWorlds.load_golden().get("generator_version", "")
-	check_equal(_major(golden_version), _major(vWorldGenerator.VERSION), "major version the golden worlds were made with")
+	check_equal(golden_version, vWorldGenerator.VERSION, "version the golden worlds were recorded with, run -- --update-golden after a version bump")
 
 func test_version_matches_plugin_cfg() -> void:
 	var config: ConfigFile = ConfigFile.new()
@@ -96,12 +96,23 @@ func _major(version: String) -> int:
 	var first: String = version.get_slice(".", 0)
 	return first.to_int() if first.is_valid_int() else -1
 
-#refuses to rewrite worlds within one major version, so a seed change can't slip in as a refresh
-func _update_golden(golden: Dictionary, current: Dictionary) -> void:
-	var same_major: bool = _major(golden.get("generator_version", "")) == _major(vWorldGenerator.VERSION)
+#during the beta any new version may, from 1.0 only a new major version
+func _may_change_seeds(golden_version: String, version: String) -> bool:
+	if version == golden_version:
+		return false
 	
-	if same_major and not golden.get("worlds", {}).is_empty() and golden.worlds != current:
-		check(false, "not rewriting %s, the worlds changed but the major version is still %d. %s" % [SampleWorlds.GOLDEN_PATH, _major(vWorldGenerator.VERSION), POLICY_HINT])
+	if _major(version) < 1:
+		return true
+	
+	return _major(version) > _major(golden_version)
+
+#the same worlds can always be recorded again, changed ones only on a version that may change seeds
+func _update_golden(golden: Dictionary, current: Dictionary) -> void:
+	var golden_version: String = golden.get("generator_version", "")
+	var worlds_changed: bool = not golden.get("worlds", {}).is_empty() and golden.worlds != current
+	
+	if worlds_changed and not _may_change_seeds(golden_version, vWorldGenerator.VERSION):
+		check(false, "not rewriting %s, the worlds changed but %s can't change them after %s. %s" % [SampleWorlds.GOLDEN_PATH, vWorldGenerator.VERSION, golden_version, POLICY_HINT])
 		return
 	
 	var updated: Dictionary = {"generator_version": vWorldGenerator.VERSION, "worlds": current}
